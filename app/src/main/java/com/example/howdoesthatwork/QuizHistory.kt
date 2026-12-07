@@ -52,7 +52,10 @@ fun QuizHistoryScreen(
     scores: List<Int>,
     modifier: Modifier = Modifier,
     onTakePcQuiz: () -> Unit,
+    fanScores: List<Int> = emptyList(),
+    onTakeFanQuiz: () -> Unit = {},
 ) {
+    val attemptCount = scores.size + fanScores.size
     Column(modifier.fillMaxSize().background(Paper).verticalScroll(rememberScrollState())) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 24.dp),
@@ -66,9 +69,9 @@ fun QuizHistoryScreen(
                 letterSpacing = 1.5.sp,
                 fontWeight = FontWeight.Bold,
             )
-            if (scores.isNotEmpty()) {
+            if (attemptCount > 0) {
                 Text(
-                    "${scores.size} ${if (scores.size == 1) "attempt" else "attempts"}",
+                    "${attemptCount} ${if (attemptCount == 1) "attempt" else "attempts"}",
                     color = DarkGreen,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
@@ -105,7 +108,7 @@ fun QuizHistoryScreen(
                 lineHeight = 21.sp,
             )
 
-            if (scores.isEmpty()) {
+            if (attemptCount == 0) {
                 Column(
                     Modifier.fillMaxWidth().background(Mint, RoundedCornerShape(12.dp))
                         .padding(horizontal = 20.dp, vertical = 24.dp),
@@ -121,7 +124,7 @@ fun QuizHistoryScreen(
                         fontWeight = FontWeight.Bold,
                     )
                     Text(
-                        "Complete the PC quiz and your score will appear here.",
+                        "Complete a quiz and your score will appear here.",
                         color = Muted,
                         fontSize = 14.sp,
                         lineHeight = 20.sp,
@@ -136,35 +139,39 @@ fun QuizHistoryScreen(
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 2.sp,
                 )
-                scores.forEachIndexed { index, score ->
-                    val isBest = score == scores.maxOrNull()
-                    Row(
-                        Modifier.fillMaxWidth().background(
-                            if (isBest) Mint else androidx.compose.ui.graphics.Color.White,
-                            RoundedCornerShape(10.dp),
-                        ).padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
-                    ) {
-                        Box(
-                            Modifier.size(54.dp).background(
-                                if (score >= 3) Green else Gold,
-                                RoundedCornerShape(27.dp),
-                            ),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text("$score/5", color = androidx.compose.ui.graphics.Color.White, fontWeight = FontWeight.Bold)
-                        }
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text("Desktop PC", color = Ink, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                            Text(
-                                if (index == 0) "Most recent attempt" else "Earlier attempt",
-                                color = Muted,
-                                fontSize = 12.sp,
-                            )
-                        }
-                        if (isBest) {
-                            Text("BEST", color = DarkGreen, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                listOf("Desktop PC" to scores, "Cooling Fan" to fanScores).forEach { (objectName, objectScores) ->
+                    if (objectScores.isNotEmpty()) {
+                        objectScores.forEachIndexed { index, score ->
+                            val isBest = score == objectScores.maxOrNull()
+                            Row(
+                                Modifier.fillMaxWidth().background(
+                                    if (isBest) Mint else androidx.compose.ui.graphics.Color.White,
+                                    RoundedCornerShape(10.dp),
+                                ).padding(16.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                            ) {
+                                Box(
+                                    Modifier.size(54.dp).background(
+                                        if (score >= 3) Green else Gold,
+                                        RoundedCornerShape(27.dp),
+                                    ),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text("$score/5", color = androidx.compose.ui.graphics.Color.White, fontWeight = FontWeight.Bold)
+                                }
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Text(objectName, color = Ink, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                                    Text(
+                                        if (index == 0) "Most recent attempt" else "Earlier attempt",
+                                        color = Muted,
+                                        fontSize = 12.sp,
+                                    )
+                                }
+                                if (isBest) {
+                                    Text("BEST", color = DarkGreen, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                                }
+                            }
                         }
                     }
                 }
@@ -177,6 +184,14 @@ fun QuizHistoryScreen(
                 colors = ButtonDefaults.buttonColors(containerColor = DarkGreen),
             ) {
                 Text(if (scores.isEmpty()) "Take the PC quiz" else "Take PC quiz again", fontWeight = FontWeight.Bold)
+            }
+            Button(
+                onClick = onTakeFanQuiz,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                shape = RoundedCornerShape(5.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = DarkGreen),
+            ) {
+                Text(if (fanScores.isEmpty()) "Take the cooling fan quiz" else "Take cooling fan quiz again", fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.height(12.dp))
         }

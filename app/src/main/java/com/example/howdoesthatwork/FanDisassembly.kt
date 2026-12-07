@@ -22,7 +22,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.example.howdoesthatwork.ui.theme.HowDoesThatWorkTheme
 
 @Composable
-fun FanDisassemblyScreen(modifier: Modifier = Modifier, onBack: () -> Unit) {
+fun FanDisassemblyScreen(modifier: Modifier = Modifier, onBack: () -> Unit, onQuiz: () -> Unit = {}) {
     var remainingNames by rememberSaveable { mutableStateOf(ArrayList(FanPart.entries.map { it.name })) }
     var selectedName by rememberSaveable { mutableStateOf<String?>(null) }
     val remaining = FanPart.entries.filter { it.name in remainingNames }.toSet()
@@ -96,6 +96,14 @@ fun FanDisassemblyScreen(modifier: Modifier = Modifier, onBack: () -> Unit) {
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth(),
                 )
+                Button(
+                    onClick = onQuiz,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                    shape = RoundedCornerShape(5.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = DarkGreen),
+                ) {
+                    Text("Take the cooling fan quiz  →", fontWeight = FontWeight.Bold)
+                }
                 Button(
                     onClick = {
                         remainingNames = ArrayList(FanPart.entries.map { it.name })

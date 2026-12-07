@@ -32,6 +32,10 @@ fun PrototypeApp() {
         androidx.compose.runtime.mutableStateOf(loadPcQuizScores(context))
     }
 
+    val fanQuizScores = androidx.compose.runtime.remember {
+        androidx.compose.runtime.mutableStateOf(loadFanQuizScores(context))
+    }
+
     HowDoesThatWorkTheme(darkTheme = false, dynamicColor = false) {
         val showBottomBar = destination.value == "home" || destination.value == "quizzes"
         Scaffold(
@@ -51,6 +55,21 @@ fun PrototypeApp() {
                 "fan" -> FanDisassemblyScreen(
                     modifier = Modifier.padding(padding),
                     onBack = { destination.value = "home" },
+                    onQuiz = {
+                        quizReturnDestination.value = "fan"
+                        destination.value = "fanQuiz"
+                    },
+                )
+                "fanQuiz" -> FanQuizScreen(
+                    modifier = Modifier.padding(padding),
+                    onBack = { destination.value = quizReturnDestination.value },
+                    onReviewFan = { destination.value = "fan" },
+                    onHome = { destination.value = "home" },
+                    onCompleted = { score ->
+                        val updatedScores = (listOf(score) + fanQuizScores.value).take(10)
+                        fanQuizScores.value = updatedScores
+                        saveFanQuizScores(context, updatedScores)
+                    },
                 )
                 "pc" -> PcDisassemblyScreen(
                     modifier = Modifier.padding(padding),
@@ -73,6 +92,11 @@ fun PrototypeApp() {
                 )
                 "quizzes" -> QuizHistoryScreen(
                     scores = quizScores.value,
+                    fanScores = fanQuizScores.value,
+                    onTakeFanQuiz = {
+                        quizReturnDestination.value = "quizzes"
+                        destination.value = "fanQuiz"
+                    },
                     modifier = Modifier.padding(padding),
                     onTakePcQuiz = {
                         quizReturnDestination.value = "quizzes"
@@ -108,6 +132,22 @@ private fun savePcQuizScores(context: android.content.Context, scores: List<Int>
     context.getSharedPreferences(QUIZ_PREFERENCES, android.content.Context.MODE_PRIVATE)
         .edit()
         .putString(PC_QUIZ_SCORES, scores.joinToString(","))
+        .apply()
+}
+
+private const val FAN_QUIZ_SCORES = "fan_scores"
+
+private fun loadFanQuizScores(context: android.content.Context): List<Int> =
+    context.getSharedPreferences(QUIZ_PREFERENCES, android.content.Context.MODE_PRIVATE)
+        .getString(FAN_QUIZ_SCORES, "")
+        .orEmpty()
+        .split(",")
+        .mapNotNull(String::toIntOrNull)
+
+private fun saveFanQuizScores(context: android.content.Context, scores: List<Int>) {
+    context.getSharedPreferences(QUIZ_PREFERENCES, android.content.Context.MODE_PRIVATE)
+        .edit()
+        .putString(FAN_QUIZ_SCORES, scores.joinToString(","))
         .apply()
 }
 
