@@ -31,9 +31,14 @@ fun PrototypeApp() {
                     modifier = Modifier.padding(padding),
                     onBack = { destination.value = "home" },
                 )
+                "tv" -> TvDisassemblyScreen(
+                    modifier = Modifier.padding(padding),
+                    onBack = { destination.value = "home" },
+                )
                 else -> HomeScreen(
                     modifier = Modifier.padding(padding),
                     onPc = { destination.value = "pc" },
+                    onTv = { destination.value = "tv" },
                 )
             }
         }

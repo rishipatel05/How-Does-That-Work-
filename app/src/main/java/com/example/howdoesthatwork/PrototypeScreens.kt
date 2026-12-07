@@ -75,20 +75,21 @@ private fun FanCard(onClick: () -> Unit = {}) {
 @Composable
 fun HomeScreen(modifier: Modifier = Modifier, searchResults: Boolean = false,
     onSearch: () -> Unit = {}, onCamera: () -> Unit = {}, onObject: () -> Unit = {},
-    onPc: () -> Unit = {}, onClear: () -> Unit = {}) {
+    onPc: () -> Unit = {}, onTv: () -> Unit = {}, onClear: () -> Unit = {}) {
     Screen(modifier) {
         Header(home = true)
         Intro("Look closer", "Everything makes sense once you take it apart.", "Explore the everyday objects around you, one part at a time.")
         Column(Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Row(Modifier.fillMaxWidth().border(1.dp, if (searchResults) Green else Line, RoundedCornerShape(5.dp)).background(Color.White, RoundedCornerShape(5.dp)), verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = onSearch, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 12.dp)) {
-                    Text(if (searchResults) "⌕  Cooling fan" else "⌕  Search an object", color = Muted, modifier = Modifier.fillMaxWidth())
+                    Text(if (searchResults) "⌕  Cooling fan, Desktop PC, Smart TV" else "⌕  Search an object", color = Muted, modifier = Modifier.fillMaxWidth())
                 }
                 TextButton(onClick = onCamera, contentPadding = PaddingValues(horizontal = 12.dp)) { Text("Camera", color = Green) }
             }
-            if (!searchResults) { Eyebrow("Start here"); Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.weight(1f)) { Headline("Popular today", 27) }; Eyebrow("01 object", Muted) } }
+            if (!searchResults) { Eyebrow("Start here"); Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.weight(1f)) { Headline("Popular today", 27) }; Eyebrow("03 objects", Muted) } }
             FanCard(onObject)
             PcSuggestionCard(onPc)
+            TvSuggestionCard(onTv)
             if (searchResults) Link("Back to exploring", onClear)
             Spacer(Modifier.height(64.dp)); HorizontalDivider(color = Line)
             Copy("A small guide to the big ideas hidden in ordinary things.")
