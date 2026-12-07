@@ -14,6 +14,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.runtime.*
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.ui.text.TextStyle
 import com.example.howdoesthatwork.ui.theme.HowDoesThatWorkTheme
 
 // Callbacks are intentionally empty by default; screens can be wired independently later.
@@ -74,17 +77,54 @@ private fun FanCard(onClick: () -> Unit = {}) {
 }
 @Composable
 fun HomeScreen(modifier: Modifier = Modifier, searchResults: Boolean = false,
-    onSearch: () -> Unit = {}, onCamera: () -> Unit = {}, onObject: () -> Unit = {},
+    onSearch: (String) -> Unit = {}, onCamera: () -> Unit = {}, onObject: () -> Unit = {},
     onPc: () -> Unit = {}, onTv: () -> Unit = {}, onClear: () -> Unit = {}) {
     Screen(modifier) {
+        var searchQuery by remember { mutableStateOf("") }
+
         Header(home = true)
         Intro("Look closer", "Everything makes sense once you take it apart.", "Explore the everyday objects around you, one part at a time.")
         Column(Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Row(Modifier.fillMaxWidth().border(1.dp, if (searchResults) Green else Line, RoundedCornerShape(5.dp)).background(Color.White, RoundedCornerShape(5.dp)), verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = onSearch, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 12.dp)) {
-                    Text(if (searchResults) "⌕  Cooling fan, Desktop PC, Smart TV" else "⌕  Search an object", color = Muted, modifier = Modifier.fillMaxWidth())
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .border(1.dp, if (searchResults) Green else Line, RoundedCornerShape(5.dp))
+                    .background(Color.White, RoundedCornerShape(5.dp))
+                    .padding(horizontal = 12.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                BasicTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    modifier = Modifier.weight(1f),
+                    singleLine = true,
+                    textStyle = TextStyle(
+                        color = Ink,
+                        fontSize = 14.sp
+                    ),
+                    decorationBox = { innerTextField ->
+                        Box {
+                            if (searchQuery.isEmpty()) {
+                                Text("⌕  Search an object", color = Muted)
+                            }
+                            innerTextField()
+                        }
+                    }
+                )
+
+                TextButton(
+                    onClick = {
+                        if (searchQuery.isNotBlank()) {
+                            onSearch(searchQuery)
+                        }
+                    }
+                ) {
+                    Text("Search", color = Green)
                 }
-                TextButton(onClick = onCamera, contentPadding = PaddingValues(horizontal = 12.dp)) { Text("Camera", color = Green) }
+
+                TextButton(onClick = onCamera) {
+                    Text("Camera", color = Green)
+                }
             }
             if (!searchResults) { Eyebrow("Start here"); Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.weight(1f)) { Headline("Popular today", 27) }; Eyebrow("03 objects", Muted) } }
             FanCard(onObject)
