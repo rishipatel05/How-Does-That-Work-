@@ -15,7 +15,7 @@ val Cream = Color(0xFFFCF5D8)
 val Line = Color(0xFFDDE2D9)
 val Stage = Color(0xFFEDF0E8)
 
-// Static display content, not a disassembly state model.
+// Educational content for the five independently selectable fan components.
 enum class FanPart(val title: String, val category: String, val accent: Color,
                    val tint: Color, val description: String, val importance: String) {
     FRAME("Frame", "Structure", Green, Mint,
@@ -26,5 +26,11 @@ enum class FanPart(val title: String, val category: String, val accent: Color,
         "Their curved shape turns rotation into a steady stream of air."),
     HUB("Motor Hub", "Power", Gold, Cream,
         "The center of the fan has the motor hub that powers the fan’s rotation. It converts electricity into mechanical motion, spinning the blades to generate the airflow.",
-        "This is where electrical energy becomes movement.")
+        "This is where electrical energy becomes movement."),
+    BEARING("Bearing", "Smooth rotation", Color(0xFF5870B8), Color(0xFFE8EDF9),
+        "The bearing supports the rotating shaft and lets it spin with low friction.",
+        "It keeps the blades centered so the motor can turn smoothly with less wear."),
+    CABLE("Power Cable", "Electrical supply", Color(0xFF57625B), Color(0xFFE7EBE8),
+        "The cable carries electricity from the computer’s fan connector to the motor electronics.",
+        "Without electrical power, the motor cannot spin the blades.")
 }

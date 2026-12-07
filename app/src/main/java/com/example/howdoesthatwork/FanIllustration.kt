@@ -1,54 +1,188 @@
 package com.example.howdoesthatwork
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.*
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.asAndroidPath
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 
-// Independent layers let future interaction code hide or highlight any part.
+// Shared positions for the assembled thumbnail and interactive teardown.
+private data class FanPlacement(val part: FanPart, val center: Offset, val zoom: Float)
+private val fanCenter = Offset(145f, 120f)
+private val fanPlacements = listOf(
+    FanPlacement(FanPart.FRAME, fanCenter, 1.65f),
+    FanPlacement(FanPart.CABLE, Offset(273f, 205f), .75f),
+    FanPlacement(FanPart.BLADES, fanCenter, 1.32f),
+    FanPlacement(FanPart.BEARING, fanCenter, .60f),
+    FanPlacement(FanPart.HUB, fanCenter, .72f),
+)
+
+private fun bladePath() = Path().apply {
+    moveTo(0f, -7f); cubicTo(18f, -37f, 51f, -31f, 55f, -12f)
+    cubicTo(60f, 8f, 30f, 22f, 5f, 12f); close()
+}
+
+private fun framePath() = Path().apply {
+    fillType = androidx.compose.ui.graphics.PathFillType.EvenOdd
+    addRoundRect(androidx.compose.ui.geometry.RoundRect(
+        androidx.compose.ui.geometry.Rect(-58f, -58f, 58f, 58f), CornerRadius(12f)))
+    addOval(androidx.compose.ui.geometry.Rect(-46f, -46f, 46f, 46f))
+    for (x in listOf(-47f, 47f)) for (y in listOf(-47f, 47f))
+        addOval(androidx.compose.ui.geometry.Rect(x-4f, y-4f, x+4f, y+4f))
+}
+
+private fun Path.hit(x: Float, y: Float): Boolean {
+    val region = android.graphics.Region()
+    region.setPath(asAndroidPath(), android.graphics.Region(-100, -100, 101, 101))
+    return region.contains(kotlin.math.floor(x).toInt(), kotlin.math.floor(y).toInt())
+}
+
+private fun FanPlacement.hit(point: Offset): Boolean {
+    val x = (point.x - center.x) / zoom
+    val y = (point.y - center.y) / zoom
+    val r = kotlin.math.sqrt(x*x + y*y)
+    return when (part) {
+        FanPart.FRAME -> framePath().hit(x, y)
+        FanPart.HUB -> r <= 52f
+        FanPart.BEARING -> r in 13f..57f
+        FanPart.BLADES -> r <= 12f || (0..3).any { i ->
+            val a = Math.toRadians((35 + i * 90).toDouble())
+            bladePath().hit((x * kotlin.math.cos(a) + y * kotlin.math.sin(a)).toFloat(),
+                (-x * kotlin.math.sin(a) + y * kotlin.math.cos(a)).toFloat())
+        }
+        FanPart.CABLE -> {
+            // Connector and the narrow curved wire bundle, with touch tolerance.
+            if (x in 8f..60f && y in 3f..42f) true else (0..40).any { i ->
+                val t = i / 40f; val u = 1f - t
+                val wx = -56f*u*u*u - 36f*u*u*t - 96f*u*t*t + 17f*t*t*t
+                val wy = -28f*u*u*u - 84f*u*u*t + 66f*u*t*t + 22f*t*t*t
+                (x-wx)*(x-wx) + (y-wy)*(y-wy) <= 13f*13f
+            }
+        }
+    }
+}
+
 @Composable
-fun FanIllustration(modifier: Modifier = Modifier,
-    parts: Set<FanPart> = FanPart.entries.toSet(), rings: Boolean = true,
-    highlighted: FanPart? = null, complete: Boolean = false) {
-    Canvas(modifier.semantics { contentDescription = if (complete) "Exploration complete" else
-        "Cooling fan: " + parts.joinToString { it.title } }) {
-        val s = minOf(size.width / 320f, size.height / 270f)
-        scale(s, s, pivot = center) {
-            val x = center.x - 160f; val y = center.y - 135f
-            fun pt(a: Float, b: Float) = Offset(x+a,y+b)
-            if (rings) {
-                drawOval(Line, pt(4f,8f), Size(312f,254f), style = Stroke(1f))
-                drawOval(Line, pt(24f,26f), Size(272f,218f), style = Stroke(1f))
+fun FanIllustration(
+    modifier: Modifier = Modifier,
+    parts: Set<FanPart> = FanPart.entries.toSet(),
+    rings: Boolean = true,
+    highlighted: FanPart? = null,
+    complete: Boolean = false,
+    interactive: Boolean = false,
+    onPartClick: (FanPart) -> Unit = {},
+) {
+    val click = rememberUpdatedState(onPartClick)
+    val touch = if (interactive) modifier.pointerInput(parts, highlighted) {
+        detectTapGestures { tap ->
+            val factor = minOf(size.width / 330f, size.height / 250f)
+            if (factor > 0f) {
+                val x = (tap.x - (size.width - 330f * factor) / 2f) / factor
+                val y = (tap.y - (size.height - 250f * factor) / 2f) / factor
+                // Frontmost visible component wins; the hub covers the bearing.
+                fanPlacements.asReversed().firstOrNull { placement ->
+                    placement.part in parts && placement.hit(Offset(x, y)) &&
+                        !(placement.part == FanPart.BEARING && FanPart.HUB in parts && highlighted != FanPart.BEARING) &&
+                        !(placement.part == FanPart.HUB && highlighted == FanPart.BEARING)
+                }?.let { click.value(it.part) }
             }
-            drawRoundRect(Paper, pt(52f,27f), Size(216f,216f), CornerRadius(23f))
-            if (FanPart.FRAME in parts) {
-                drawRoundRect(if (highlighted == FanPart.FRAME) Color(0xFF49B99B) else Green,
-                    pt(52f,27f), Size(216f,216f), CornerRadius(23f))
-                drawCircle(Paper, 80f, pt(160f,135f))
-                for (a in listOf(73f,247f)) for (b in listOf(48f,222f)) drawCircle(Mint,7f,pt(a,b))
-            }
-            if (FanPart.BLADES in parts) {
-                for (angle in listOf(35f,125f,215f,305f)) rotate(angle,pt(160f,135f)) {
-                    drawOval(if (highlighted == FanPart.BLADES) Color(0xFFF66E69) else Red,
-                        pt(159f,110f), Size(82f,50f))
+        }
+    } else modifier
+    Canvas(touch.semantics { contentDescription = if (parts.isEmpty()) "All fan components removed"
+        else "Cooling fan: " + parts.joinToString { it.title } }) {
+        val factor = minOf(size.width / 330f, size.height / 250f)
+        if (factor <= 0f) return@Canvas
+        translate((size.width - 330f * factor) / 2f, (size.height - 250f * factor) / 2f) {
+            scale(factor, factor, pivot = Offset.Zero) {
+                if (rings) {
+                    drawOval(Line, Offset(5f, 8f), Size(320f, 234f), style = Stroke(1f))
+                    drawOval(Line, Offset(17f, 20f), Size(296f, 210f), style = Stroke(1f))
+                }
+                if (parts.isEmpty() || complete) {
+                    drawCircle(DarkGreen, 35f, Offset(165f, 112f))
+                    drawLine(Color.White, Offset(147f, 112f), Offset(160f, 125f), 7f, StrokeCap.Round)
+                    drawLine(Color.White, Offset(160f, 125f), Offset(185f, 100f), 7f, StrokeCap.Round)
+                } else if (!interactive && parts.size == 1) {
+                    drawFanPart(parts.first(), Offset(165f, 125f), 1.65f)
+                } else {
+                    // No component moves when another is removed. The bearing is
+                    // normally hidden under the hub; selecting its card shows a cutaway.
+                    val cutaway = highlighted == FanPart.BEARING && FanPart.HUB in parts
+                    fanPlacements.filter { it.part in parts }.forEach { placement ->
+                        val part = placement.part
+                        if (part == FanPart.BEARING && FanPart.HUB in parts && !cutaway) return@forEach
+                        if (part == FanPart.HUB && cutaway) {
+                            drawCircle(Gold, 52f * placement.zoom, placement.center, style = Stroke(2f, pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(5f, 4f))))
+                        } else {
+                            drawFanPart(part, placement.center, placement.zoom, highlighted == part)
+                        }
+                    }
                 }
             }
-            if (FanPart.HUB in parts) {
-                drawCircle(Gold,35f,pt(160f,135f)); drawCircle(Color(0xFFF8D85B),24f,pt(160f,135f))
-                drawCircle(Color(0xFFFFECA2),7f,pt(150f,125f))
-            }
-            if (parts.isEmpty()) drawCircle(Line, 80f,pt(160f,135f),style=Stroke(2f))
-            if (complete) {
-                drawCircle(DarkGreen,36f,pt(160f,135f))
-                drawLine(Color.White,pt(142f,135f),pt(155f,147f),7f)
-                drawLine(Color.White,pt(155f,147f),pt(180f,122f),7f)
+        }
+    }
+}
+
+private fun DrawScope.drawFanPart(part: FanPart, center: Offset, zoom: Float, selected: Boolean = false) {
+    translate(center.x, center.y) {
+        scale(zoom, zoom, pivot = Offset.Zero) {
+            when (part) {
+                FanPart.FRAME -> {
+                    val frame = framePath()
+                    drawPath(frame, Green)
+                    if (selected) drawPath(frame, Color.White, style = Stroke(2.5f))
+                }
+                FanPart.BLADES -> {
+                    repeat(4) { i -> rotate(35f + i * 90f, Offset.Zero) {
+                        val blade = bladePath()
+                        drawPath(blade, Red)
+                        if (selected) drawPath(blade, Color.White, style = Stroke(2.5f))
+                    } }
+                    drawCircle(Red, 12f, Offset.Zero)
+                }
+                FanPart.HUB -> {
+                    drawCircle(Color(0xFF9B7420), 52f, Offset.Zero)
+                    drawCircle(Gold, 47f, Offset.Zero)
+                    drawCircle(Color(0xFFF8D85B), 32f, Offset.Zero)
+                    drawCircle(Color(0xFFFFECA2), 8f, Offset(-12f, -13f))
+                    if (selected) drawCircle(Color.White, 49f, Offset.Zero, style = Stroke(3f))
+                }
+                FanPart.BEARING -> {
+                    drawCircle(part.accent, 52f, Offset.Zero, style = Stroke(10f))
+                    if (selected) drawCircle(Color.White, 52f, Offset.Zero, style = Stroke(3f))
+                    drawCircle(Color(0xFF9CAAC5), 22f, Offset.Zero, style = Stroke(9f))
+                    repeat(8) { i -> rotate(i * 45f, Offset.Zero) {
+                        drawCircle(Color(0xFFB9C8E0), 7f, Offset(36f, 0f))
+                    } }
+                }
+                FanPart.CABLE -> {
+                    listOf(Color(0xFFCF5148), Ink, Gold).forEachIndexed { i, color ->
+                        val dy = (i - 1) * 7f
+                        val wire = Path().apply {
+                            moveTo(-56f, -28f + dy); cubicTo(-12f, -28f + dy, -32f, 22f + dy, 17f, 22f + dy)
+                        }
+                        if (selected) drawPath(wire, Color.White, style = Stroke(8f, cap = StrokeCap.Round))
+                        drawPath(wire, color, style = Stroke(4f, cap = StrokeCap.Round))
+                    }
+                    drawRoundRect(part.accent, Offset(13f, 8f), Size(42f, 29f), CornerRadius(4f))
+                    if (selected) drawRoundRect(Color.White, Offset(13f, 8f), Size(42f, 29f), CornerRadius(4f), style = Stroke(3f))
+                    repeat(3) { drawRoundRect(Color(0xFFDDE2D9), Offset(42f, 12f + it * 7f), Size(9f, 4f), CornerRadius(1f)) }
+                }
             }
         }
     }

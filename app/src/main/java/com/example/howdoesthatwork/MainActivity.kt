@@ -48,6 +48,10 @@ fun PrototypeApp() {
             },
         ) { padding ->
             when (destination.value) {
+                "fan" -> FanDisassemblyScreen(
+                    modifier = Modifier.padding(padding),
+                    onBack = { destination.value = "home" },
+                )
                 "pc" -> PcDisassemblyScreen(
                     modifier = Modifier.padding(padding),
                     onBack = { destination.value = "home" },
@@ -81,6 +85,7 @@ fun PrototypeApp() {
                 )
                 else -> HomeScreen(
                     modifier = Modifier.padding(padding),
+                    onObject = { destination.value = "fan" },
                     onPc = { destination.value = "pc" },
                     onTv = { destination.value = "tv" },
                 )
