@@ -17,6 +17,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.*
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
 import com.example.howdoesthatwork.ui.theme.HowDoesThatWorkTheme
 
 // Callbacks are intentionally empty by default; screens can be wired independently later.
@@ -73,6 +75,58 @@ private fun FanCard(onClick: () -> Unit = {}) {
             Eyebrow("Everyday tech"); Headline("Cooling Fan", 23); Copy("3 parts · About 2 min")
         }
         Text("›", color = Green, fontSize = 28.sp)
+    }
+}
+
+@Composable
+fun CategoryDropdown(
+    title: String,
+    items: List<Pair<String, () -> Unit>>
+) {
+    var expanded by remember { mutableStateOf(false) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .animateContentSize()
+            .background(Color.White, RoundedCornerShape(12.dp))
+            .border(1.dp, Line, RoundedCornerShape(12.dp))
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { expanded = !expanded }
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = title,
+                modifier = Modifier.weight(1f),
+                color = Ink
+            )
+
+            Text(
+                text = if (expanded) "⌄" else "›",
+                color = Ink
+            )
+        }
+
+        AnimatedVisibility(visible = expanded) {
+            Column {
+                items.forEach { item ->
+                    TextButton(
+                        onClick = item.second,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = item.first,
+                            modifier = Modifier.fillMaxWidth(),
+                            color = Ink
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 @Composable
@@ -180,9 +234,44 @@ fun HomeScreen(modifier: Modifier = Modifier, searchResults: Boolean = false,
                 ) {
                 }
             }
+            Intro("", "Popular Items", "Choose to disassemble one of our most popular mechanisms.")
+
+
             FanCard(onObject)
+
             PcSuggestionCard(onClick = onPc)
             TvSuggestionCard(onClick = onTv)
+
+            //Categories
+            Intro("", "Categories", "Select an item to dismantle from our array of mechanisms.")
+
+            CategoryDropdown(
+                title = "Home Appliances",
+                items = listOf(
+                    "Cooling Fan" to onObject,
+                    "Coming Soon!" to onObject,
+                    "Coming Soon!" to onObject
+                )
+            )
+
+            CategoryDropdown(
+                title = "Electronics",
+                items = listOf(
+                    "Desktop PC" to onPc,
+                    "Smart TV" to onTv,
+                    "Coming Soon!" to onObject
+                )
+            )
+
+            CategoryDropdown(
+                title = "Stationary",
+                items = listOf(
+                    "Coming Soon!" to onObject,
+                    "Coming Soon!" to onObject,
+                    "Coming Soon!" to onObject
+                )
+            )
+
             if (searchResults) Link("Back to exploring", onClear)
             Spacer(Modifier.height(64.dp)); HorizontalDivider(color = Line)
             Copy("A small guide to the big ideas hidden in ordinary things.")
