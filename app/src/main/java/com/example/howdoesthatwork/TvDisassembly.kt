@@ -63,7 +63,7 @@ fun TvSuggestionCard(compact: Boolean = false, onClick: () -> Unit) {
 }
 
 @Composable
-fun TvDisassemblyScreen(modifier: Modifier = Modifier, onBack: () -> Unit) {
+fun TvDisassemblyScreen(modifier: Modifier = Modifier, onBack: () -> Unit, onQuiz: () -> Unit = {}) {
     var remainingNames by rememberSaveable { mutableStateOf(TvPart.entries.map { it.name }.toSet()) }
     var selectedName by rememberSaveable { mutableStateOf<String?>(null) }
     val remaining = TvPart.entries.filter { it.name in remainingNames }.toSet()
@@ -86,7 +86,13 @@ fun TvDisassemblyScreen(modifier: Modifier = Modifier, onBack: () -> Unit) {
         Column(Modifier.padding(horizontal = 24.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Text("LOOK INSIDE", color = Green, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
             Text(if (remaining.isEmpty()) "Disassembled!" else "What’s inside a TV?", color = Ink, fontFamily = FontFamily.Serif, fontSize = 34.sp, lineHeight = 37.sp, fontWeight = FontWeight.Bold)
-            Text(if (remaining.isEmpty()) "You’ve removed all internal modules and uncovered how a TV converts power and data into picture and sound." else "Choose a component, learn its job, then remove it from the TV chassis.", color = Muted, fontSize = 15.sp, lineHeight = 21.sp)
+            Text(
+                if (remaining.isEmpty()) "You’ve removed all internal modules and uncovered how a TV converts power and data into picture and sound."
+                else "Choose a component or tap the TV directly to learn its job and remove it.",
+                color = Muted,
+                fontSize = 15.sp,
+                lineHeight = 21.sp
+            )
         }
 
         BoxWithConstraints(Modifier.fillMaxWidth().background(Stage)) {
@@ -129,6 +135,14 @@ fun TvDisassemblyScreen(modifier: Modifier = Modifier, onBack: () -> Unit) {
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth(),
                 )
+                Button(
+                    onClick = onQuiz,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                    shape = RoundedCornerShape(5.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = DarkGreen),
+                ) {
+                    Text("Take the TV quiz  →", fontWeight = FontWeight.Bold)
+                }
                 Button(
                     onClick = {
                         remainingNames = TvPart.entries.map { it.name }.toSet()

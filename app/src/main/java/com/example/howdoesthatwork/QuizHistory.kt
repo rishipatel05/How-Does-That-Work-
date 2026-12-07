@@ -54,8 +54,10 @@ fun QuizHistoryScreen(
     onTakePcQuiz: () -> Unit,
     fanScores: List<Int> = emptyList(),
     onTakeFanQuiz: () -> Unit = {},
+    tvScores: List<Int> = emptyList(),
+    onTakeTvQuiz: () -> Unit = {},
 ) {
-    val attemptCount = scores.size + fanScores.size
+    val attemptCount = scores.size + fanScores.size + tvScores.size
     Column(modifier.fillMaxSize().background(Paper).verticalScroll(rememberScrollState())) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 24.dp),
@@ -139,7 +141,7 @@ fun QuizHistoryScreen(
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 2.sp,
                 )
-                listOf("Desktop PC" to scores, "Cooling Fan" to fanScores).forEach { (objectName, objectScores) ->
+                listOf("Desktop PC" to scores, "Cooling Fan" to fanScores, "Smart Television" to tvScores).forEach { (objectName, objectScores) ->
                     if (objectScores.isNotEmpty()) {
                         objectScores.forEachIndexed { index, score ->
                             val isBest = score == objectScores.maxOrNull()
@@ -192,6 +194,14 @@ fun QuizHistoryScreen(
                 colors = ButtonDefaults.buttonColors(containerColor = DarkGreen),
             ) {
                 Text(if (fanScores.isEmpty()) "Take the cooling fan quiz" else "Take cooling fan quiz again", fontWeight = FontWeight.Bold)
+            }
+            Button(
+                onClick = onTakeTvQuiz,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                shape = RoundedCornerShape(5.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = DarkGreen),
+            ) {
+                Text(if (tvScores.isEmpty()) "Take the Smart TV quiz" else "Take Smart TV quiz again", fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.height(12.dp))
         }
