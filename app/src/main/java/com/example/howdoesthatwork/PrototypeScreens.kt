@@ -81,16 +81,30 @@ fun HomeScreen(modifier: Modifier = Modifier, searchResults: Boolean = false,
     onPc: () -> Unit = {}, onTv: () -> Unit = {}, onClear: () -> Unit = {}) {
     Screen(modifier) {
         var searchQuery by remember { mutableStateOf("") }
+        val searchableObjects = listOf(
+            "Cooling Fan" to "fan",
+            "Desktop PC" to "pc",
+            "Smart TV" to "tv"
+        )
+        val suggestions = searchableObjects.filter {
+            it.first.contains(searchQuery.trim(), ignoreCase = true)
+        }
 
         Header(home = true)
         Intro("Look closer", "Everything makes sense once you take it apart.", "Explore the everyday objects around you, one part at a time.")
-        Column(Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(
+            modifier = Modifier.fillMaxWidth()
+        ) {
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .border(1.dp, if (searchResults) Green else Line, RoundedCornerShape(5.dp))
+                    .border(
+                        1.dp,
+                        if (searchQuery.isNotEmpty()) Green else Line,
+                        RoundedCornerShape(5.dp)
+                    )
                     .background(Color.White, RoundedCornerShape(5.dp))
-                    .padding(horizontal = 12.dp, vertical = 14.dp),
+                    .padding(horizontal = 12.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 BasicTextField(
@@ -112,6 +126,51 @@ fun HomeScreen(modifier: Modifier = Modifier, searchResults: Boolean = false,
                     }
                 )
 
+                TextButton(onClick = onCamera) {
+                    Text("Camera", color = Green)
+                }
+            }
+
+            // Dropdown suggestions
+            if (searchQuery.isNotBlank()) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .background(Color.White, RoundedCornerShape(5.dp))
+                        .border(1.dp, Line, RoundedCornerShape(5.dp))
+                ) {
+                    if (suggestions.isEmpty()) {
+                        Text(
+                            "No objects found",
+                            color = Muted,
+                            modifier = Modifier.padding(16.dp)
+                        )
+                    } else {
+                        suggestions.forEach { item ->
+                            Row(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        searchQuery = ""
+                                        onSearch(item.second)
+                                    }
+                                    .padding(16.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text("⌕", color = Green)
+                                Spacer(Modifier.width(12.dp))
+                                Text(
+                                    item.first,
+                                    color = Ink,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Text("›", color = Green)
+                            }
+                        }
+                    }
+                }
+
+
                 TextButton(
                     onClick = {
                         if (searchQuery.isNotBlank()) {
@@ -119,14 +178,8 @@ fun HomeScreen(modifier: Modifier = Modifier, searchResults: Boolean = false,
                         }
                     }
                 ) {
-                    Text("Search", color = Green)
-                }
-
-                TextButton(onClick = onCamera) {
-                    Text("Camera", color = Green)
                 }
             }
-            if (!searchResults) { Eyebrow("Start here"); Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.weight(1f)) { Headline("Popular today", 27) }; Eyebrow("03 objects", Muted) } }
             FanCard(onObject)
             PcSuggestionCard(onClick = onPc)
             TvSuggestionCard(onClick = onTv)
