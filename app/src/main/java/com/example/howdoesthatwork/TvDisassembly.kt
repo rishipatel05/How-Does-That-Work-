@@ -88,7 +88,7 @@ fun TvDisassemblyScreen(modifier: Modifier = Modifier, onBack: () -> Unit, onQui
             Text(if (remaining.isEmpty()) "Disassembled!" else "What’s inside a TV?", color = Ink, fontFamily = FontFamily.Serif, fontSize = 34.sp, lineHeight = 37.sp, fontWeight = FontWeight.Bold)
             Text(
                 if (remaining.isEmpty()) "You’ve removed all internal modules and uncovered how a TV converts power and data into picture and sound."
-                else "Tap any component on the TV directly to inspect what it does and remove it.",
+                else "Choose a component or tap the TV directly to learn its job and remove it.",
                 color = Muted,
                 fontSize = 15.sp,
                 lineHeight = 21.sp
@@ -105,7 +105,7 @@ fun TvDisassemblyScreen(modifier: Modifier = Modifier, onBack: () -> Unit, onQui
                     onPartClick = { selectedName = it.name },
                 )
                 Text(
-                    if (remaining.isEmpty()) "All TV modules removed" else "Tap a part on the TV · ${remaining.size} remaining",
+                    if (remaining.isEmpty()) "All TV modules removed" else "Tap a part · ${remaining.size} remaining",
                     modifier = Modifier.align(Alignment.BottomCenter).padding(8.dp)
                         .background(Color.White.copy(alpha = .92f), RoundedCornerShape(20.dp))
                         .padding(horizontal = 14.dp, vertical = 6.dp),
@@ -165,8 +165,28 @@ fun TvDisassemblyScreen(modifier: Modifier = Modifier, onBack: () -> Unit, onQui
                 }
                 Spacer(Modifier.height(12.dp))
             } else {
-                if (selected != null) {
-                    val part = selected
+                Text("CHOOSE A COMPONENT", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                TvPart.entries.filter { it in remaining }.chunked(2).forEach { rowParts ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        rowParts.forEach { part ->
+                            val isSelected = part == selected
+                            Surface(
+                                color = if (isSelected) part.accent.copy(alpha = .13f) else Color.White,
+                                shape = RoundedCornerShape(7.dp),
+                                border = BorderStroke(1.dp, if (isSelected) part.accent else Line),
+                                modifier = Modifier.weight(1f).clickable { selectedName = part.name }
+                            ) {
+                                Column(Modifier.padding(12.dp)) {
+                                    Text(part.shortLabel, color = part.accent, fontWeight = FontWeight.Bold)
+                                    Text(part.role, color = Muted, fontSize = 11.sp)
+                                }
+                            }
+                        }
+                        if (rowParts.size == 1) Spacer(Modifier.weight(1f))
+                    }
+                }
+
+                selected?.let { part ->
                     Column(
                         Modifier
                             .fillMaxWidth()
@@ -189,23 +209,6 @@ fun TvDisassemblyScreen(modifier: Modifier = Modifier, onBack: () -> Unit, onQui
                         ) {
                             Text("Remove ${part.title.lowercase()}  ›", fontWeight = FontWeight.Bold)
                         }
-                    }
-                } else {
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .border(1.dp, Line, RoundedCornerShape(8.dp))
-                            .background(Color.White, RoundedCornerShape(8.dp))
-                            .padding(20.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            "Tap any part on the TV illustration above to reveal its details and remove it.",
-                            color = Muted,
-                            fontSize = 14.sp,
-                            textAlign = TextAlign.Center,
-                            lineHeight = 20.sp
-                        )
                     }
                 }
             }

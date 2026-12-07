@@ -56,18 +56,32 @@ private fun Screen(modifier: Modifier = Modifier, background: Color = Paper, con
     Column(modifier.fillMaxSize().background(background).verticalScroll(rememberScrollState()), content = content)
 }
 @Composable
-private fun Intro(label: String, title: String, description: String) {
-    Column(Modifier.padding(horizontal = 24.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-        Eyebrow(label); Headline(title); Copy(description)
+private fun Intro(label: String, title: String, description: String, compact: Boolean = false) {
+    Column(
+        Modifier.padding(
+            horizontal = if (compact) 18.dp else 24.dp,
+            vertical = if (compact) 12.dp else 20.dp
+        ),
+        verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 7.dp)
+    ) {
+        Eyebrow(label)
+        Headline(title, size = if (compact) 28 else 34)
+        Copy(description)
     }
 }
 @Composable
-private fun FanCard(onClick: () -> Unit = {}) {
-    Row(Modifier.fillMaxWidth().background(Mint, RoundedCornerShape(8.dp)).clickable(onClick = onClick).padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        FanIllustration(Modifier.size(92.dp), rings = false)
+private fun FanCard(compact: Boolean = false, onClick: () -> Unit = {}) {
+    Row(
+        Modifier.fillMaxWidth().background(Mint, RoundedCornerShape(8.dp)).clickable(onClick = onClick)
+            .padding(if (compact) 10.dp else 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 10.dp else 12.dp)
+    ) {
+        FanIllustration(Modifier.size(if (compact) 76.dp else 92.dp), rings = false)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Eyebrow("Everyday tech"); Headline("Cooling Fan", 23); Copy("3 parts · About 2 min")
+            Eyebrow("Everyday tech")
+            Headline("Cooling Fan", if (compact) 21 else 23)
+            Copy("3 parts · About 2 min")
         }
         Text("›", color = Green, fontSize = 28.sp)
     }
@@ -78,22 +92,47 @@ fun HomeScreen(modifier: Modifier = Modifier, searchResults: Boolean = false,
     onPc: () -> Unit = {}, onTv: () -> Unit = {}, onClear: () -> Unit = {}) {
     Screen(modifier) {
         Header(home = true)
-        Intro("Look closer", "Everything makes sense once you take it apart.", "Explore the everyday objects around you, one part at a time.")
-        Column(Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Row(Modifier.fillMaxWidth().border(1.dp, if (searchResults) Green else Line, RoundedCornerShape(5.dp)).background(Color.White, RoundedCornerShape(5.dp)), verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = onSearch, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 12.dp)) {
-                    Text(if (searchResults) "⌕  Cooling fan, Desktop PC, Smart TV" else "⌕  Search an object", color = Muted, modifier = Modifier.fillMaxWidth())
+        BoxWithConstraints {
+            val compactSpacing = maxHeight < 850.dp || maxWidth < 380.dp
+            Column {
+                Intro(
+                    "Look closer",
+                    "Everything makes sense once you take it apart.",
+                    "Explore the everyday objects around you, one part at a time.",
+                    compact = compactSpacing
+                )
+                Column(
+                    Modifier.padding(horizontal = if (compactSpacing) 18.dp else 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(if (compactSpacing) 10.dp else 14.dp)
+                ) {
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .border(1.dp, if (searchResults) Green else Line, RoundedCornerShape(5.dp))
+                            .background(Color.White, RoundedCornerShape(5.dp)),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        TextButton(onClick = onSearch, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 12.dp)) {
+                            Text(if (searchResults) "⌕  Cooling fan, Desktop PC, Smart TV" else "⌕  Search an object", color = Muted, modifier = Modifier.fillMaxWidth())
+                        }
+                        TextButton(onClick = onCamera, contentPadding = PaddingValues(horizontal = 12.dp)) { Text("Camera", color = Green) }
+                    }
+                    if (!searchResults) {
+                        Eyebrow("Start here")
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.weight(1f)) { Headline("Popular today", if (compactSpacing) 24 else 27) }
+                            Eyebrow("03 objects", Muted)
+                        }
+                    }
+                    FanCard(compact = compactSpacing, onClick = onObject)
+                    PcSuggestionCard(compact = compactSpacing, onClick = onPc)
+                    TvSuggestionCard(compact = compactSpacing, onClick = onTv)
+                    if (searchResults) Link("Back to exploring", onClear)
+                    Spacer(Modifier.height(if (compactSpacing) 16.dp else 36.dp))
+                    HorizontalDivider(color = Line)
+                    Copy("A small guide to the big ideas hidden in ordinary things.")
+                    Spacer(Modifier.height(if (compactSpacing) 12.dp else 20.dp))
                 }
-                TextButton(onClick = onCamera, contentPadding = PaddingValues(horizontal = 12.dp)) { Text("Camera", color = Green) }
             }
-            if (!searchResults) { Eyebrow("Start here"); Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.weight(1f)) { Headline("Popular today", 27) }; Eyebrow("03 objects", Muted) } }
-            FanCard(onObject)
-            PcSuggestionCard(onClick = onPc)
-            TvSuggestionCard(onClick = onTv)
-            if (searchResults) Link("Back to exploring", onClear)
-            Spacer(Modifier.height(64.dp)); HorizontalDivider(color = Line)
-            Copy("A small guide to the big ideas hidden in ordinary things.")
-            Spacer(Modifier.height(20.dp))
         }
     }
 }
