@@ -1,5 +1,6 @@
 package com.example.howdoesthatwork
 
+import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -7,7 +8,11 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import com.example.howdoesthatwork.ui.theme.HowDoesThatWorkTheme
 
@@ -21,19 +26,23 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun PrototypeApp() {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val destination = androidx.compose.runtime.saveable.rememberSaveable {
-        androidx.compose.runtime.mutableStateOf("home")
+    val context = LocalContext.current
+    val destination = rememberSaveable {
+        mutableStateOf("home")
     }
-    val quizReturnDestination = androidx.compose.runtime.saveable.rememberSaveable {
-        androidx.compose.runtime.mutableStateOf("pc")
+    val quizReturnDestination = rememberSaveable {
+        mutableStateOf("pc")
     }
-    val quizScores = androidx.compose.runtime.remember {
-        androidx.compose.runtime.mutableStateOf(loadPcQuizScores(context))
+    val quizScores = remember {
+        mutableStateOf(loadPcQuizScores(context))
     }
 
-    val fanQuizScores = androidx.compose.runtime.remember {
-        androidx.compose.runtime.mutableStateOf(loadFanQuizScores(context))
+    val fanQuizScores = remember {
+        mutableStateOf(loadFanQuizScores(context))
+    }
+
+    val tvQuizScores = remember {
+        mutableStateOf(loadTvQuizScores(context))
     }
 
     HowDoesThatWorkTheme(darkTheme = false, dynamicColor = false) {
@@ -90,9 +99,29 @@ fun PrototypeApp() {
                         savePcQuizScores(context, updatedScores)
                     },
                 )
+                "tv" -> TvDisassemblyScreen(
+                    modifier = Modifier.padding(padding),
+                    onBack = { destination.value = "home" },
+                    onQuiz = {
+                        quizReturnDestination.value = "tv"
+                        destination.value = "tvQuiz"
+                    },
+                )
+                "tvQuiz" -> TvQuizScreen(
+                    modifier = Modifier.padding(padding),
+                    onBack = { destination.value = quizReturnDestination.value },
+                    onReviewTv = { destination.value = "tv" },
+                    onHome = { destination.value = "home" },
+                    onCompleted = { score ->
+                        val updatedScores = (listOf(score) + tvQuizScores.value).take(10)
+                        tvQuizScores.value = updatedScores
+                        saveTvQuizScores(context, updatedScores)
+                    },
+                )
                 "quizzes" -> QuizHistoryScreen(
                     scores = quizScores.value,
                     fanScores = fanQuizScores.value,
+                    tvScores = tvQuizScores.value,
                     onTakeFanQuiz = {
                         quizReturnDestination.value = "quizzes"
                         destination.value = "fanQuiz"
@@ -102,10 +131,10 @@ fun PrototypeApp() {
                         quizReturnDestination.value = "quizzes"
                         destination.value = "pcQuiz"
                     },
-                )
-                "tv" -> TvDisassemblyScreen(
-                    modifier = Modifier.padding(padding),
-                    onBack = { destination.value = "home" },
+                    onTakeTvQuiz = {
+                        quizReturnDestination.value = "quizzes"
+                        destination.value = "tvQuiz"
+                    },
                 )
                 else -> HomeScreen(
                     modifier = Modifier.padding(padding),
@@ -121,15 +150,15 @@ fun PrototypeApp() {
 private const val QUIZ_PREFERENCES = "quiz_history"
 private const val PC_QUIZ_SCORES = "pc_scores"
 
-private fun loadPcQuizScores(context: android.content.Context): List<Int> =
-    context.getSharedPreferences(QUIZ_PREFERENCES, android.content.Context.MODE_PRIVATE)
+private fun loadPcQuizScores(context: Context): List<Int> =
+    context.getSharedPreferences(QUIZ_PREFERENCES, Context.MODE_PRIVATE)
         .getString(PC_QUIZ_SCORES, "")
         .orEmpty()
         .split(",")
         .mapNotNull(String::toIntOrNull)
 
-private fun savePcQuizScores(context: android.content.Context, scores: List<Int>) {
-    context.getSharedPreferences(QUIZ_PREFERENCES, android.content.Context.MODE_PRIVATE)
+private fun savePcQuizScores(context: Context, scores: List<Int>) {
+    context.getSharedPreferences(QUIZ_PREFERENCES, Context.MODE_PRIVATE)
         .edit()
         .putString(PC_QUIZ_SCORES, scores.joinToString(","))
         .apply()
@@ -137,17 +166,33 @@ private fun savePcQuizScores(context: android.content.Context, scores: List<Int>
 
 private const val FAN_QUIZ_SCORES = "fan_scores"
 
-private fun loadFanQuizScores(context: android.content.Context): List<Int> =
-    context.getSharedPreferences(QUIZ_PREFERENCES, android.content.Context.MODE_PRIVATE)
+private fun loadFanQuizScores(context: Context): List<Int> =
+    context.getSharedPreferences(QUIZ_PREFERENCES, Context.MODE_PRIVATE)
         .getString(FAN_QUIZ_SCORES, "")
         .orEmpty()
         .split(",")
         .mapNotNull(String::toIntOrNull)
 
-private fun saveFanQuizScores(context: android.content.Context, scores: List<Int>) {
-    context.getSharedPreferences(QUIZ_PREFERENCES, android.content.Context.MODE_PRIVATE)
+private fun saveFanQuizScores(context: Context, scores: List<Int>) {
+    context.getSharedPreferences(QUIZ_PREFERENCES, Context.MODE_PRIVATE)
         .edit()
         .putString(FAN_QUIZ_SCORES, scores.joinToString(","))
+        .apply()
+}
+
+private const val TV_QUIZ_SCORES = "tv_scores"
+
+private fun loadTvQuizScores(context: Context): List<Int> =
+    context.getSharedPreferences(QUIZ_PREFERENCES, Context.MODE_PRIVATE)
+        .getString(TV_QUIZ_SCORES, "")
+        .orEmpty()
+        .split(",")
+        .mapNotNull(String::toIntOrNull)
+
+private fun saveTvQuizScores(context: Context, scores: List<Int>) {
+    context.getSharedPreferences(QUIZ_PREFERENCES, Context.MODE_PRIVATE)
+        .edit()
+        .putString(TV_QUIZ_SCORES, scores.joinToString(","))
         .apply()
 }
 
