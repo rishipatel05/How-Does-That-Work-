@@ -19,6 +19,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
+import androidx.compose.material3.Text
 import com.example.howdoesthatwork.ui.theme.HowDoesThatWorkTheme
 
 // Callbacks are intentionally empty by default; screens can be wired independently later.
@@ -102,7 +103,8 @@ fun CategoryDropdown(
             Text(
                 text = title,
                 modifier = Modifier.weight(1f),
-                color = Ink
+                color = Ink, fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold
+
             )
 
             Text(
@@ -246,15 +248,6 @@ fun HomeScreen(modifier: Modifier = Modifier, searchResults: Boolean = false,
             Intro("", "Categories", "Select an item to dismantle from our array of mechanisms.")
 
             CategoryDropdown(
-                title = "Home Appliances",
-                items = listOf(
-                    "Cooling Fan" to onObject,
-                    "Coming Soon!" to onObject,
-                    "Coming Soon!" to onObject
-                )
-            )
-
-            CategoryDropdown(
                 title = "Electronics",
                 items = listOf(
                     "Desktop PC" to onPc,
@@ -267,6 +260,14 @@ fun HomeScreen(modifier: Modifier = Modifier, searchResults: Boolean = false,
                 title = "Stationary",
                 items = listOf(
                     "Coming Soon!" to onObject,
+                    "Coming Soon!" to onObject,
+                    "Coming Soon!" to onObject
+                )
+            )
+            CategoryDropdown(
+                title = "Others",
+                items = listOf(
+                    "Cooling Fan" to onObject,
                     "Coming Soon!" to onObject,
                     "Coming Soon!" to onObject
                 )
