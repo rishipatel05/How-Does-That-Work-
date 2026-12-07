@@ -21,9 +21,21 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun PrototypeApp() {
+    val destination = androidx.compose.runtime.saveable.rememberSaveable {
+        androidx.compose.runtime.mutableStateOf("home")
+    }
     HowDoesThatWorkTheme(darkTheme = false, dynamicColor = false) {
         Scaffold(containerColor = Paper, modifier = Modifier.fillMaxSize()) { padding ->
-            HomeScreen(modifier = Modifier.padding(padding))
+            when (destination.value) {
+                "pc" -> PcDisassemblyScreen(
+                    modifier = Modifier.padding(padding),
+                    onBack = { destination.value = "home" },
+                )
+                else -> HomeScreen(
+                    modifier = Modifier.padding(padding),
+                    onPc = { destination.value = "pc" },
+                )
+            }
         }
     }
 }
