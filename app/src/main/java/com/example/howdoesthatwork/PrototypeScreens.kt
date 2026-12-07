@@ -74,7 +74,8 @@ private fun FanCard(onClick: () -> Unit = {}) {
 }
 @Composable
 fun HomeScreen(modifier: Modifier = Modifier, searchResults: Boolean = false,
-    onSearch: () -> Unit = {}, onCamera: () -> Unit = {}, onObject: () -> Unit = {}, onClear: () -> Unit = {}) {
+    onSearch: () -> Unit = {}, onCamera: () -> Unit = {}, onObject: () -> Unit = {},
+    onPc: () -> Unit = {}, onClear: () -> Unit = {}) {
     Screen(modifier) {
         Header(home = true)
         Intro("Look closer", "Everything makes sense once you take it apart.", "Explore the everyday objects around you, one part at a time.")
@@ -87,6 +88,7 @@ fun HomeScreen(modifier: Modifier = Modifier, searchResults: Boolean = false,
             }
             if (!searchResults) { Eyebrow("Start here"); Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.weight(1f)) { Headline("Popular today", 27) }; Eyebrow("01 object", Muted) } }
             FanCard(onObject)
+            PcSuggestionCard(onPc)
             if (searchResults) Link("Back to exploring", onClear)
             Spacer(Modifier.height(64.dp)); HorizontalDivider(color = Line)
             Copy("A small guide to the big ideas hidden in ordinary things.")
