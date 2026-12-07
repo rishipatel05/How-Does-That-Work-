@@ -63,7 +63,7 @@ fun TvSuggestionCard(compact: Boolean = false, onClick: () -> Unit) {
 }
 
 @Composable
-fun TvDisassemblyScreen(modifier: Modifier = Modifier, onBack: () -> Unit) {
+fun TvDisassemblyScreen(modifier: Modifier = Modifier, onBack: () -> Unit, onQuiz: () -> Unit = {}) {
     var remainingNames by rememberSaveable { mutableStateOf(TvPart.entries.map { it.name }.toSet()) }
     var selectedName by rememberSaveable { mutableStateOf<String?>(null) }
     val remaining = TvPart.entries.filter { it.name in remainingNames }.toSet()
@@ -135,6 +135,14 @@ fun TvDisassemblyScreen(modifier: Modifier = Modifier, onBack: () -> Unit) {
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth(),
                 )
+                Button(
+                    onClick = onQuiz,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                    shape = RoundedCornerShape(5.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink),
+                ) {
+                    Text("Take TV Quiz →", fontWeight = FontWeight.Bold)
+                }
                 Button(
                     onClick = {
                         remainingNames = TvPart.entries.map { it.name }.toSet()
