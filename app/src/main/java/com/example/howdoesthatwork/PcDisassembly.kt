@@ -44,15 +44,17 @@ enum class PcPart(
 }
 
 @Composable
-fun PcSuggestionCard(onClick: () -> Unit) {
+fun PcSuggestionCard(compact: Boolean = false, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().background(Cream, RoundedCornerShape(8.dp)).clickable(onClick = onClick).padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
+        Modifier.fillMaxWidth().background(Cream, RoundedCornerShape(8.dp)).clickable(onClick = onClick)
+            .padding(if (compact) 10.dp else 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 10.dp else 12.dp)
     ) {
-        PcIllustration(Modifier.size(92.dp), compact = true)
+        PcIllustration(Modifier.size(if (compact) 76.dp else 92.dp), compact = true)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("FEATURED TEARDOWN", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-            Text("Desktop PC", color = Ink, fontFamily = FontFamily.Serif, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+            Text("Desktop PC", color = Ink, fontFamily = FontFamily.Serif, fontSize = (if (compact) 21 else 23).sp, fontWeight = FontWeight.Bold)
             Text("5 parts · About 5 min", color = Muted, fontSize = 15.sp)
         }
         Text("›", color = DarkGreen, fontSize = 28.sp)
@@ -60,7 +62,11 @@ fun PcSuggestionCard(onClick: () -> Unit) {
 }
 
 @Composable
-fun PcDisassemblyScreen(modifier: Modifier = Modifier, onBack: () -> Unit) {
+fun PcDisassemblyScreen(
+    modifier: Modifier = Modifier,
+    onBack: () -> Unit,
+    onQuiz: () -> Unit = {},
+) {
     var remainingNames by rememberSaveable { mutableStateOf(PcPart.entries.map { it.name }.toSet()) }
     var selectedName by rememberSaveable { mutableStateOf<String?>(null) }
     val remaining = PcPart.entries.filter { it.name in remainingNames }.toSet()
@@ -127,24 +133,30 @@ fun PcDisassemblyScreen(modifier: Modifier = Modifier, onBack: () -> Unit) {
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Button(
+                    onClick = onQuiz,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                    shape = RoundedCornerShape(5.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = DarkGreen),
+                ) {
+                    Text("Take the PC quiz  →", fontWeight = FontWeight.Bold)
+                }
+                OutlinedButton(
                     onClick = {
                         remainingNames = PcPart.entries.map { it.name }.toSet()
                         selectedName = null
                     },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                     shape = RoundedCornerShape(5.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = DarkGreen),
-                ) {
-                    Text("Reassemble PC", fontWeight = FontWeight.Bold)
-                }
-                OutlinedButton(
-                    onClick = onBack,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-                    shape = RoundedCornerShape(5.dp),
                     border = androidx.compose.foundation.BorderStroke(1.dp, DarkGreen),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = DarkGreen),
                 ) {
-                    Text("Return to home", fontWeight = FontWeight.Bold)
+                    Text("Reassemble PC", fontWeight = FontWeight.Bold)
+                }
+                TextButton(
+                    onClick = onBack,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) {
+                    Text("Return to home", color = Green, fontWeight = FontWeight.Bold)
                 }
                 Spacer(Modifier.height(12.dp))
             } else {
