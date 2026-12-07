@@ -46,14 +46,14 @@ enum class PcPart(
 @Composable
 fun PcSuggestionCard(compact: Boolean = false, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().background(Cream, RoundedCornerShape(8.dp)).clickable(onClick = onClick)
+        Modifier.fillMaxWidth().background(Mint, RoundedCornerShape(8.dp)).clickable(onClick = onClick)
             .padding(if (compact) 10.dp else 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(if (compact) 10.dp else 12.dp)
     ) {
         PcIllustration(Modifier.size(if (compact) 76.dp else 92.dp), compact = true)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("FEATURED TEARDOWN", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+            Text("FEATURED TEARDOWN", color = Green, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
             Text("Desktop PC", color = Ink, fontFamily = FontFamily.Serif, fontSize = (if (compact) 21 else 23).sp, fontWeight = FontWeight.Bold)
             Text("5 parts · About 5 min", color = Muted, fontSize = 15.sp)
         }

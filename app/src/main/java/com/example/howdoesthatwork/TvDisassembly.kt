@@ -139,9 +139,9 @@ fun TvDisassemblyScreen(modifier: Modifier = Modifier, onBack: () -> Unit, onQui
                     onClick = onQuiz,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                     shape = RoundedCornerShape(5.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink),
+                    colors = ButtonDefaults.buttonColors(containerColor = DarkGreen),
                 ) {
-                    Text("Take TV Quiz →", fontWeight = FontWeight.Bold)
+                    Text("Take the TV quiz  →", fontWeight = FontWeight.Bold)
                 }
                 Button(
                     onClick = {
