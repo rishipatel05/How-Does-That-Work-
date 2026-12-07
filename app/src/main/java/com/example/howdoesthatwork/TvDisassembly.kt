@@ -45,15 +45,17 @@ enum class TvPart(
 }
 
 @Composable
-fun TvSuggestionCard(onClick: () -> Unit) {
+fun TvSuggestionCard(compact: Boolean = false, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().background(Mint, RoundedCornerShape(8.dp)).clickable(onClick = onClick).padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
+        Modifier.fillMaxWidth().background(Mint, RoundedCornerShape(8.dp)).clickable(onClick = onClick)
+            .padding(if (compact) 10.dp else 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 10.dp else 12.dp)
     ) {
-        TvIllustration(Modifier.size(92.dp), compact = true)
+        TvIllustration(Modifier.size(if (compact) 76.dp else 92.dp), compact = true)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("POPULAR TEARDOWN", color = Green, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-            Text("Smart Television", color = Ink, fontFamily = FontFamily.Serif, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+            Text("Smart Television", color = Ink, fontFamily = FontFamily.Serif, fontSize = (if (compact) 21 else 23).sp, fontWeight = FontWeight.Bold)
             Text("5 parts · About 4 min", color = Muted, fontSize = 15.sp)
         }
         Text("›", color = DarkGreen, fontSize = 28.sp)
