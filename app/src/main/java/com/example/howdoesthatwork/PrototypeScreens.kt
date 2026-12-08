@@ -14,6 +14,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.runtime.*
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.material3.Text
 import com.example.howdoesthatwork.ui.theme.HowDoesThatWorkTheme
 
 // Callbacks are intentionally empty by default; screens can be wired independently later.
@@ -27,23 +33,23 @@ private fun Headline(text: String, size: Int = 34) {
         fontSize = size.sp, lineHeight = (size + 3).sp)
 }
 @Composable
-private fun Copy(text: String) { Text(text, color = Muted, fontSize = 14.sp, lineHeight = 20.sp) }
+private fun Copy(text: String) { Text(text, color = Muted, fontSize = 15.sp, lineHeight = 21.sp) }
 @Composable
 private fun Header(home: Boolean = false, progress: String? = null, onBack: () -> Unit = {}) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (home) Text("◉", color = Green, fontSize = 26.sp, modifier = Modifier.width(44.dp), textAlign = TextAlign.Center)
-        else TextButton(onClick = onBack, modifier = Modifier.width(44.dp), contentPadding = PaddingValues(0.dp)) { Text("←", color = Ink, fontSize = 24.sp) }
+    Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (home) Text("◉", color = Green, fontSize = 28.sp, modifier = Modifier.width(48.dp), textAlign = TextAlign.Center)
+        else TextButton(onClick = onBack, modifier = Modifier.width(48.dp), contentPadding = PaddingValues(0.dp)) { Text("←", color = Ink, fontSize = 24.sp) }
         Text("HOW DOES THAT WORK?", Modifier.weight(1f), color = Ink, fontSize = 10.sp,
             letterSpacing = 1.4.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-        if (progress != null) Box(Modifier.background(Line, RoundedCornerShape(40.dp)).padding(horizontal = 10.dp, vertical = 6.dp)) {
+        if (progress != null) Box(Modifier.background(Line, RoundedCornerShape(40.dp)).padding(horizontal = 10.dp, vertical = 7.dp)) {
             Text(progress, color = Ink, fontSize = 10.sp, lineHeight = 12.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
-        } else Spacer(Modifier.width(44.dp))
+        } else Spacer(Modifier.width(48.dp))
     }
     HorizontalDivider(color = Line)
 }
 @Composable
 private fun Action(text: String, color: Color = DarkGreen, onClick: () -> Unit = {}) {
-    Button(onClick = onClick, modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
+    Button(onClick = onClick, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
         shape = RoundedCornerShape(5.dp), colors = ButtonDefaults.buttonColors(containerColor = color,
             contentColor = if (color == Gold) Ink else Color.White)) { Text(text, fontWeight = FontWeight.Bold) }
 }
@@ -57,75 +63,220 @@ private fun Screen(modifier: Modifier = Modifier, background: Color = Paper, con
 }
 @Composable
 private fun Intro(label: String, title: String, description: String) {
-    Column(
-        Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(5.dp)
-    ) {
-        Eyebrow(label)
-        Headline(title, size = 28)
-        Copy(description)
+    Column(Modifier.padding(horizontal = 24.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        Eyebrow(label); Headline(title); Copy(description)
     }
 }
 @Composable
 private fun FanCard(onClick: () -> Unit = {}) {
-    Row(
-        Modifier.fillMaxWidth().background(Mint, RoundedCornerShape(8.dp)).clickable(onClick = onClick)
-            .padding(11.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        FanIllustration(Modifier.size(80.dp), rings = false)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Eyebrow("Everyday tech")
-            Headline("Cooling Fan", 21)
-            Copy("3 parts · About 2 min")
+    Row(Modifier.fillMaxWidth().background(Mint, RoundedCornerShape(8.dp)).clickable(onClick = onClick).padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        FanIllustration(Modifier.size(92.dp), rings = false)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Eyebrow("Everyday tech"); Headline("Cooling Fan", 23); Copy("3 parts · About 2 min")
         }
-        Text("›", color = Green, fontSize = 26.sp)
+        Text("›", color = Green, fontSize = 28.sp)
+    }
+}
+
+@Composable
+fun CategoryDropdown(
+    title: String,
+    items: List<Pair<String, () -> Unit>>
+) {
+    var expanded by remember { mutableStateOf(false) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .animateContentSize()
+            .background(Color.White, RoundedCornerShape(12.dp))
+            .border(1.dp, Line, RoundedCornerShape(12.dp))
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { expanded = !expanded }
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = title,
+                modifier = Modifier.weight(1f),
+                color = Ink, fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold
+
+            )
+
+            Text(
+                text = if (expanded) "⌄" else "›",
+                color = Ink
+            )
+        }
+
+        AnimatedVisibility(visible = expanded) {
+            Column {
+                items.forEach { item ->
+                    TextButton(
+                        onClick = item.second,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = item.first,
+                            modifier = Modifier.fillMaxWidth(),
+                            color = Ink
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 @Composable
 fun HomeScreen(modifier: Modifier = Modifier, searchResults: Boolean = false,
-    onSearch: () -> Unit = {}, onCamera: () -> Unit = {}, onObject: () -> Unit = {},
+    onSearch: (String) -> Unit = {}, onCamera: () -> Unit = {}, onObject: () -> Unit = {},
     onPc: () -> Unit = {}, onTv: () -> Unit = {}, onClear: () -> Unit = {}) {
     Screen(modifier) {
-        Header(home = true)
-        Intro(
-            "Look closer",
-            "Everything makes sense once you take it apart.",
-            "Explore the everyday objects around you, one part at a time."
+        var searchQuery by remember { mutableStateOf("") }
+        val searchableObjects = listOf(
+            "Cooling Fan" to "fan",
+            "Desktop PC" to "pc",
+            "Smart TV" to "tv"
         )
+        val suggestions = searchableObjects.filter {
+            it.first.contains(searchQuery.trim(), ignoreCase = true)
+        }
+
+        Header(home = true)
+        Intro("Look closer", "Everything makes sense once you take it apart.", "Explore the everyday objects around you, one part at a time.")
         Column(
-            Modifier.padding(horizontal = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            modifier = Modifier.fillMaxWidth()
         ) {
             Row(
-                Modifier.fillMaxWidth()
-                    .border(1.dp, if (searchResults) Green else Line, RoundedCornerShape(5.dp))
-                    .background(Color.White, RoundedCornerShape(5.dp)),
+                Modifier
+                    .fillMaxWidth()
+                    .border(
+                        1.dp,
+                        if (searchQuery.isNotEmpty()) Green else Line,
+                        RoundedCornerShape(5.dp)
+                    )
+                    .background(Color.White, RoundedCornerShape(5.dp))
+                    .padding(horizontal = 12.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                TextButton(onClick = onSearch, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)) {
-                    Text(if (searchResults) "⌕  Cooling fan, Desktop PC, Smart TV" else "⌕  Search an object", color = Muted, modifier = Modifier.fillMaxWidth())
+                BasicTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    modifier = Modifier.weight(1f),
+                    singleLine = true,
+                    textStyle = TextStyle(
+                        color = Ink,
+                        fontSize = 14.sp
+                    ),
+                    decorationBox = { innerTextField ->
+                        Box {
+                            if (searchQuery.isEmpty()) {
+                                Text("⌕  Search an object", color = Muted)
+                            }
+                            innerTextField()
+                        }
+                    }
+                )
+
+                TextButton(onClick = onCamera) {
+                    Text("Camera", color = Green)
                 }
-                TextButton(onClick = onCamera, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)) { Text("Camera", color = Green) }
             }
-            if (!searchResults) {
-                Row(
-                    Modifier.padding(top = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically
+
+            // Dropdown suggestions
+            if (searchQuery.isNotBlank()) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .background(Color.White, RoundedCornerShape(5.dp))
+                        .border(1.dp, Line, RoundedCornerShape(5.dp))
                 ) {
-                    Box(Modifier.weight(1f)) { Headline("Popular today", 24) }
-                    Eyebrow("03 objects", Muted)
+                    if (suggestions.isEmpty()) {
+                        Text(
+                            "No objects found",
+                            color = Muted,
+                            modifier = Modifier.padding(16.dp)
+                        )
+                    } else {
+                        suggestions.forEach { item ->
+                            Row(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        searchQuery = ""
+                                        onSearch(item.second)
+                                    }
+                                    .padding(16.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text("⌕", color = Green)
+                                Spacer(Modifier.width(12.dp))
+                                Text(
+                                    item.first,
+                                    color = Ink,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Text("›", color = Green)
+                            }
+                        }
+                    }
+                }
+
+
+                TextButton(
+                    onClick = {
+                        if (searchQuery.isNotBlank()) {
+                            onSearch(searchQuery)
+                        }
+                    }
+                ) {
                 }
             }
-            FanCard(onClick = onObject)
-            PcSuggestionCard(compact = true, onClick = onPc)
-            TvSuggestionCard(compact = true, onClick = onTv)
+            Intro("", "Popular Items", "Choose to disassemble one of our most popular mechanisms.")
+
+
+            FanCard(onObject)
+
+            PcSuggestionCard(onClick = onPc)
+            TvSuggestionCard(onClick = onTv)
+
+            //Categories
+            Intro("", "Categories", "Select an item to dismantle from our array of mechanisms.")
+
+            CategoryDropdown(
+                title = "Electronics",
+                items = listOf(
+                    "Desktop PC" to onPc,
+                    "Smart TV" to onTv,
+                    "Coming Soon!" to onObject
+                )
+            )
+
+            CategoryDropdown(
+                title = "Stationary",
+                items = listOf(
+                    "Coming Soon!" to onObject,
+                    "Coming Soon!" to onObject,
+                    "Coming Soon!" to onObject
+                )
+            )
+            CategoryDropdown(
+                title = "Others",
+                items = listOf(
+                    "Cooling Fan" to onObject,
+                    "Coming Soon!" to onObject,
+                    "Coming Soon!" to onObject
+                )
+            )
+
             if (searchResults) Link("Back to exploring", onClear)
-            Spacer(Modifier.height(14.dp))
-            HorizontalDivider(color = Line)
+            Spacer(Modifier.height(64.dp)); HorizontalDivider(color = Line)
             Copy("A small guide to the big ideas hidden in ordinary things.")
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(20.dp))
         }
     }
 }

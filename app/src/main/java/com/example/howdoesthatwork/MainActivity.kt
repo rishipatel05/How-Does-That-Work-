@@ -138,6 +138,13 @@ fun PrototypeApp() {
                 )
                 else -> HomeScreen(
                     modifier = Modifier.padding(padding),
+                    onSearch = { query: String ->
+                        when (query.trim().lowercase()) {
+                            "cooling fan", "fan" -> destination.value = "fan"
+                            "desktop pc", "pc", "computer" -> destination.value = "pc"
+                            "smart tv", "tv", "television" -> destination.value = "tv"
+                        }
+                    },
                     onObject = { destination.value = "fan" },
                     onPc = { destination.value = "pc" },
                     onTv = { destination.value = "tv" },
