@@ -44,9 +44,17 @@ fun PrototypeApp() {
     val tvQuizScores = remember {
         mutableStateOf(loadTvQuizScores(context))
     }
+    val geminiApiKey = remember {
+        mutableStateOf(loadGeminiApiKey(context).ifBlank { BuildConfig.GEMINI_API_KEY })
+    }
+    val geminiClient = remember(geminiApiKey.value) { GeminiGuideClient(geminiApiKey.value) }
+    val pendingAiQuery = rememberSaveable { mutableStateOf("") }
+    val generatedGuide = remember { mutableStateOf<GeneratedGuide?>(null) }
 
     HowDoesThatWorkTheme(darkTheme = false, dynamicColor = false) {
-        val showBottomBar = destination.value == "home" || destination.value == "quizzes"
+        val showBottomBar = destination.value == "home" ||
+            destination.value == "quizzes" ||
+            destination.value == "apiKey"
         Scaffold(
             containerColor = Paper,
             modifier = Modifier.fillMaxSize(),
@@ -56,6 +64,7 @@ fun PrototypeApp() {
                         currentDestination = destination.value,
                         onHome = { destination.value = "home" },
                         onQuizzes = { destination.value = "quizzes" },
+                        onApiKey = { destination.value = "apiKey" },
                     )
                 }
             },
@@ -118,6 +127,49 @@ fun PrototypeApp() {
                         saveTvQuizScores(context, updatedScores)
                     },
                 )
+                "apiKey" -> ApiKeyScreen(
+                    savedKey = geminiApiKey.value,
+                    modifier = Modifier.padding(padding),
+                    onKeySaved = { key ->
+                        geminiApiKey.value = key
+                        saveGeminiApiKey(context, key)
+                    },
+                )
+                "camera" -> AiCameraScreen(
+                    modifier = Modifier.padding(padding),
+                    client = geminiClient,
+                    onBack = { destination.value = "home" },
+                    onGuideReady = { guide ->
+                        generatedGuide.value = guide
+                        destination.value = "generatedGuide"
+                    },
+                )
+                "aiSearch" -> AiSearchGenerationScreen(
+                    query = pendingAiQuery.value,
+                    client = geminiClient,
+                    modifier = Modifier.padding(padding),
+                    onBack = { destination.value = "home" },
+                    onGuideReady = { guide ->
+                        generatedGuide.value = guide
+                        destination.value = "generatedGuide"
+                    },
+                )
+                "generatedGuide" -> generatedGuide.value?.let { guide ->
+                    GeneratedDisassemblyScreen(
+                        guide = guide,
+                        modifier = Modifier.padding(padding),
+                        onBack = { destination.value = "home" },
+                        onQuiz = { destination.value = "generatedQuiz" },
+                    )
+                } ?: run { destination.value = "home" }
+                "generatedQuiz" -> generatedGuide.value?.let { guide ->
+                    GeneratedQuizScreen(
+                        guide = guide,
+                        modifier = Modifier.padding(padding),
+                        onBack = { destination.value = "generatedGuide" },
+                        onHome = { destination.value = "home" },
+                    )
+                } ?: run { destination.value = "home" }
                 "quizzes" -> QuizHistoryScreen(
                     scores = quizScores.value,
                     fanScores = fanQuizScores.value,
@@ -143,8 +195,13 @@ fun PrototypeApp() {
                             "cooling fan", "fan" -> destination.value = "fan"
                             "desktop pc", "pc", "computer" -> destination.value = "pc"
                             "smart tv", "tv", "television" -> destination.value = "tv"
+                            else -> {
+                                pendingAiQuery.value = query.trim()
+                                destination.value = "aiSearch"
+                            }
                         }
                     },
+                    onCamera = { destination.value = "camera" },
                     onObject = { destination.value = "fan" },
                     onPc = { destination.value = "pc" },
                     onTv = { destination.value = "tv" },
@@ -152,6 +209,21 @@ fun PrototypeApp() {
             }
         }
     }
+}
+
+private const val GEMINI_PREFERENCES = "gemini_settings"
+private const val GEMINI_API_KEY_PREFERENCE = "api_key"
+
+private fun loadGeminiApiKey(context: Context): String =
+    context.getSharedPreferences(GEMINI_PREFERENCES, Context.MODE_PRIVATE)
+        .getString(GEMINI_API_KEY_PREFERENCE, "")
+        .orEmpty()
+
+private fun saveGeminiApiKey(context: Context, key: String) {
+    context.getSharedPreferences(GEMINI_PREFERENCES, Context.MODE_PRIVATE)
+        .edit()
+        .putString(GEMINI_API_KEY_PREFERENCE, key)
+        .apply()
 }
 
 private const val QUIZ_PREFERENCES = "quiz_history"

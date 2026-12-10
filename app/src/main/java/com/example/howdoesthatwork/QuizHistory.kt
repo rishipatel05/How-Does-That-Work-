@@ -20,6 +20,7 @@ fun PrototypeBottomBar(
     currentDestination: String,
     onHome: () -> Unit,
     onQuizzes: () -> Unit,
+    onApiKey: () -> Unit,
 ) {
     NavigationBar(containerColor = androidx.compose.ui.graphics.Color.White, tonalElevation = 2.dp) {
         NavigationBarItem(
@@ -38,6 +39,17 @@ fun PrototypeBottomBar(
             onClick = onQuizzes,
             icon = { Text("✓", fontSize = 20.sp, fontWeight = FontWeight.Bold) },
             label = { Text("Quizzes") },
+            colors = NavigationBarItemDefaults.colors(
+                selectedIconColor = DarkGreen,
+                selectedTextColor = DarkGreen,
+                indicatorColor = Mint,
+            ),
+        )
+        NavigationBarItem(
+            selected = currentDestination == "apiKey",
+            onClick = onApiKey,
+            icon = { Text("⌘", fontSize = 19.sp, fontWeight = FontWeight.Bold) },
+            label = { Text("API Key") },
             colors = NavigationBarItemDefaults.colors(
                 selectedIconColor = DarkGreen,
                 selectedTextColor = DarkGreen,
