@@ -232,8 +232,14 @@ fun HomeScreen(modifier: Modifier = Modifier, searchResults: Boolean = false,
                         if (searchQuery.isNotBlank()) {
                             onSearch(searchQuery)
                         }
-                    }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
+                    Text(
+                        "Generate a guide for “$searchQuery” with Gemini  →",
+                        color = Green,
+                        fontWeight = FontWeight.Bold,
+                    )
                 }
             }
             Intro("", "Popular Items", "Choose to disassemble one of our most popular mechanisms.")
