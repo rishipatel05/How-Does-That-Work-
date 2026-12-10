@@ -90,7 +90,12 @@ class GeminiGuideClient(private val apiKey: String = BuildConfig.GEMINI_API_KEY)
                 }
                 val body = JSONObject()
                     .put("contents", JSONArray().put(JSONObject().put("parts", requestParts)))
-                    .put("generationConfig", JSONObject().put("responseMimeType", "application/json"))
+                    .put(
+                        "generationConfig",
+                        JSONObject()
+                            .put("responseMimeType", "application/json")
+                            .put("maxOutputTokens", 8_192),
+                    )
 
                 val connection = URL(
                     "https://generativelanguage.googleapis.com/v1beta/models/$MODEL:generateContent?key=$apiKey"
@@ -98,7 +103,7 @@ class GeminiGuideClient(private val apiKey: String = BuildConfig.GEMINI_API_KEY)
                 try {
                     connection.requestMethod = "POST"
                     connection.connectTimeout = 20_000
-                    connection.readTimeout = 45_000
+                    connection.readTimeout = 90_000
                     connection.doOutput = true
                     connection.setRequestProperty("Content-Type", "application/json")
                     connection.outputStream.use { it.write(body.toString().toByteArray()) }
@@ -108,26 +113,67 @@ class GeminiGuideClient(private val apiKey: String = BuildConfig.GEMINI_API_KEY)
                     } else {
                         val error = connection.errorStream?.bufferedReader()?.use { it.readText() }
                         throw IllegalStateException(
-                            "Gemini request failed (${connection.responseCode}): ${error.orEmpty()}"
+                            readableApiError(connection.responseCode, error)
                         )
                     }
                     val response = JSONObject(responseText)
-                    val jsonText = response.getJSONArray("candidates")
-                        .getJSONObject(0)
+                    val candidates = response.optJSONArray("candidates")
+                        ?: throw IllegalStateException("Gemini returned no generated result.")
+                    if (candidates.length() == 0) {
+                        throw IllegalStateException(
+                            response.optJSONObject("promptFeedback")
+                                ?.optString("blockReason")
+                                ?.takeIf { it.isNotBlank() }
+                                ?.let { "Gemini blocked this request: $it." }
+                                ?: "Gemini returned no generated result."
+                        )
+                    }
+                    val responseParts = candidates.getJSONObject(0)
                         .getJSONObject("content")
                         .getJSONArray("parts")
-                        .getJSONObject(0)
-                        .getString("text")
-                        .removePrefix("```json")
-                        .removePrefix("```")
-                        .removeSuffix("```")
-                        .trim()
+                    val combinedText = buildString {
+                        for (index in 0 until responseParts.length()) {
+                            val text = responseParts.getJSONObject(index).optString("text")
+                            if (text.isNotBlank()) append(text)
+                        }
+                    }
+                    val jsonText = extractJsonObject(combinedText)
                     parseGuide(JSONObject(jsonText))
                 } finally {
                     connection.disconnect()
                 }
             }
         }
+
+    private fun extractJsonObject(text: String): String {
+        val cleaned = text
+            .replace("```json", "")
+            .replace("```", "")
+            .trim()
+        val start = cleaned.indexOf('{')
+        val end = cleaned.lastIndexOf('}')
+        require(start >= 0 && end > start) {
+            "Gemini returned an incomplete guide. Please try again."
+        }
+        return cleaned.substring(start, end + 1)
+    }
+
+    private fun readableApiError(code: Int, errorBody: String?): String {
+        val apiMessage = runCatching {
+            JSONObject(errorBody.orEmpty())
+                .optJSONObject("error")
+                ?.optString("message")
+                ?.takeIf { it.isNotBlank() }
+        }.getOrNull()
+        return when (code) {
+            400 -> apiMessage ?: "Gemini could not understand the request."
+            401, 403 -> "Gemini rejected the API key. Test or replace it in the API Key tab."
+            404 -> "The configured Gemini model is unavailable for this API key."
+            429 -> "Gemini\'s usage limit has been reached. Wait a moment or check the key\'s quota."
+            in 500..599 -> "Gemini is temporarily unavailable. Please try again."
+            else -> apiMessage ?: "Gemini request failed (HTTP $code)."
+        }
+    }
 
     private fun parseGuide(json: JSONObject): GeneratedGuide {
         val partsJson = json.getJSONArray("parts")
