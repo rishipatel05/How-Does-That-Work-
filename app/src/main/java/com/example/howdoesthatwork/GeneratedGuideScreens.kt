@@ -22,6 +22,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+/**
+ * Interactive exploded schematic for a Gemini-generated guide.
+ *
+ * Parts remain in stable diagram positions while visible and disappear as the learner removes
+ * them. The quiz becomes available only after every generated part has been explored.
+ */
 @Composable
 fun GeneratedDisassemblyScreen(
     guide: GeneratedGuide,
@@ -240,6 +246,10 @@ private fun DiagramPartColumn(
     }
 }
 
+/**
+ * Runs the generated quiz and keeps the current question, answer, and score across recomposition.
+ * The guide parser guarantees one question per generated part before this screen is opened.
+ */
 @Composable
 fun GeneratedQuizScreen(
     guide: GeneratedGuide,
@@ -370,6 +380,9 @@ private fun GeneratedHeader(title: String, progress: String, onBack: () -> Unit)
     HorizontalDivider(color = Line)
 }
 
+/**
+ * Loading and retry surface for an open-ended Home search that requires Gemini generation.
+ */
 @Composable
 fun AiSearchGenerationScreen(
     query: String,

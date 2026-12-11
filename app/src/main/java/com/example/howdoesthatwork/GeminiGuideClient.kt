@@ -10,8 +10,10 @@ import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 
+/** A physical component returned for a generated disassembly guide. */
 data class GeneratedPart(val name: String, val role: String, val description: String)
 
+/** A multiple-choice question associated with one generated object part. */
 data class GeneratedQuestion(
     val prompt: String,
     val options: List<String>,
@@ -19,6 +21,11 @@ data class GeneratedQuestion(
     val explanation: String,
 )
 
+/**
+ * Complete AI-generated learning content shared by the disassembly and quiz screens.
+ *
+ * [questions] is normalized during parsing so it contains one entry for every [parts] entry.
+ */
 data class GeneratedGuide(
     val objectName: String,
     val category: String,
@@ -28,6 +35,13 @@ data class GeneratedGuide(
     val questions: List<GeneratedQuestion>,
 )
 
+/**
+ * Small REST client for Gemini object identification and guide generation.
+ *
+ * The client accepts either the key saved by the API Key screen or the build-time fallback.
+ * It keeps networking off the main thread, converts model output into [GeneratedGuide], and
+ * supplies fallback questions when Gemini omits a question for a generated part.
+ */
 class GeminiGuideClient(private val apiKey: String = BuildConfig.GEMINI_API_KEY) {
     val isConfigured: Boolean get() = apiKey.isNotBlank()
 
