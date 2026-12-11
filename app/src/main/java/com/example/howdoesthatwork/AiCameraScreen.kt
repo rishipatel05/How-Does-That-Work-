@@ -33,6 +33,13 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.launch
 
+/**
+ * CameraX flow that captures a preview frame, asks Gemini to identify the object, and lets the
+ * learner confirm or correct the result before opening the generated disassembly guide.
+ *
+ * Camera permission is requested only from this screen. [onGuideReady] is invoked only after the
+ * learner accepts an identification or a corrected guide has been generated.
+ */
 @Composable
 fun AiCameraScreen(
     modifier: Modifier = Modifier,

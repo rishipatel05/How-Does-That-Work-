@@ -24,6 +24,13 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+/**
+ * Root composable and navigation state holder for the prototype.
+ *
+ * Built-in quiz history and the Gemini key are persisted in SharedPreferences. Generated guides
+ * remain in memory for the current app session. Screen callbacks update the destination state so feature
+ * composables stay independent from the prototype's string-based navigation implementation.
+ */
 @Composable
 fun PrototypeApp() {
     val context = LocalContext.current

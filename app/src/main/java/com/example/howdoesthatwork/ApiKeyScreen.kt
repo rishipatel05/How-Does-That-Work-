@@ -20,6 +20,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 
+/**
+ * Development settings screen for validating and saving a Gemini Developer API key.
+ *
+ * The caller owns persistence through [onKeySaved]. Keys are stored locally for this prototype;
+ * production builds should use a protected backend or Firebase AI Logic with App Check.
+ */
 @Composable
 fun ApiKeyScreen(
     savedKey: String,
